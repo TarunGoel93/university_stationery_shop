@@ -1,37 +1,38 @@
 {% extends 'base.html' %}
 {% block title %}Upload Document{% endblock %}
 {% block content %}
-<div class="container">
-    <h2>Upload Document for Printing</h2>
+<div class="container mt-5" style="max-width: 600px;">
+    <h2 class="mb-4">Upload Document for Printing</h2>
     <form method="POST" enctype="multipart/form-data">
-        <div class="form-group">
-            <label>Choose File</label>
+        <div class="form-group mb-3">
+            <label class="form-label">Choose File</label>
             <input type="file" name="file" required class="form-control">
+            <small class="form-text text-muted">Page count will be calculated automatically upon upload. (Supports PDF and DOCX)</small>
         </div>
-        <div class="form-group">
-            <label>Number of Copies</label>
+        
+        <div class="form-group mb-3">
+            <label class="form-label">Number of Copies</label>
             <input type="number" name="copies" min="1" value="1" required class="form-control">
         </div>
-        <div class="form-group">
-            <label>Page Size</label>
+
+        <div class="form-group mb-3">
+            <label class="form-label">Page Size</label>
             <select name="page_type" class="form-control">
                 <option>A4</option>
                 <option>A3</option>
                 <option>Legal</option>
             </select>
         </div>
-        <div class="form-group">
-            <label>Print Type</label>
+        <div class="form-group mb-4">
+            <label class="form-label">Print Type</label>
             <select name="print_type" class="form-control">
                 <option value="black_white">Black & White (₹5 per page)</option>
                 <option value="color">Color (₹10 per page)</option>
             </select>
         </div>
-        <button type="submit" class="btn btn-success btn-lg">
-            Upload & Add to Cart Automatically
+        <button type="submit" class="btn btn-success btn-lg w-100">
+            Upload & Add to Cart
         </button>
     </form>
-    <br>
-    <a href="{{ url_for('stationery_shop') }}" class="btn btn-primary">Go to Stationery Shop</a>
 </div>
 {% endblock %}

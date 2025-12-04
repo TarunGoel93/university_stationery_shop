@@ -70,18 +70,19 @@
                     <thead class="table-light">
                         <tr>
                             <th scope="col" style="width: 10%;">Copies</th>
-                            <th scope="col" style="width: 40%;">File Name</th>
-                            <th scope="col" style="width: 30%;">Print Type</th>
-                            <th scope="col" style="width: 20%;" class="text-end">Subtotal</th>
+                            <th scope="col" style="width: 30%;">File Name</th>
+                            <th scope="col" style="width: 15%;">Pages (Per Copy)</th> <th scope="col" style="width: 25%;">Print Type & Rate</th>
+                            <th scope="col" style="width: 20%;" class="text-end">Cost</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for file in order.files %}
-                        {% set cost = file.copies * (10 if file.print_type == 'color' else 5) %}
+                        {% set price_per_page = 10 if file.print_type == 'color' else 5 %}
+                        {% set cost = file.copies * file.total_pages * price_per_page %}
                         <tr>
                             <td>{{ file.copies }}</td>
                             <td>{{ file.filename }}</td>
-                            <td><span class="badge bg-secondary">{{ file.print_type | replace('_', ' ') | capitalize }}</span></td>
+                            <td>{{ file.total_pages }}</td> <td><span class="badge bg-secondary">{{ file.print_type | replace('_', ' ') | capitalize }} (₹{{ price_per_page }}/page)</span></td>
                             <td class="text-end fw-bold">₹{{ "%.2f"|format(cost) }}</td>
                         </tr>
                         {% endfor %}
