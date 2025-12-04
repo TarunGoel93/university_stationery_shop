@@ -1,11 +1,27 @@
 {% extends 'base.html' %}
 {% block title %}Login{% endblock %}
 {% block content %}
-    <h2>Login</h2>
-    <form method="POST">
-        <label>Email: <input type="email" name="email" required></label><br>
-        <label>Password: <input type="password" name="password" required></label><br>
-        <button type="submit">Login</button>
-    </form>
-    <a href="{{ url_for('register') }}">Register</a>
+<div class="container mt-5" style="max-width: 400px;">
+    <div class="card shadow">
+        <div class="card-body">
+            <h2 class="text-center mb-4">Login</h2>
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" name="email" class="form-control" placeholder="student@uni.edu or owner@shop.com" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Password</label>
+                    <input type="password" name="password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Login</button>
+            </form>
+            <hr>
+            <div class="text-center">
+                <p>New Student? <a href="{{ url_for('register') }}">Register Here</a></p>
+                <small class="text-muted">Owner? Use your fixed ID.</small>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}

@@ -2,49 +2,123 @@
 {% block title %}Owner Dashboard{% endblock %}
 {% block content %}
 <div class="container mt-4">
-    <h2 class="mb-4">Orders to Pack & Deliver</h2>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Owner Dashboard</h2>
+        <a href="{{ url_for('logout') }}" class="btn btn-outline-danger">Logout</a>
+    </div>
+
     {% if orders %}
-        <div class="table-responsive">
-            <table class="table table-striped table-hover">
-                <thead class="table-dark">
-                    <tr>
-                        <th>ID</th>
-                        <th>Student</th>
-                        <th>Items</th>
-                        <th>Total</th>
-                        <th>Status</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for order in orders %}
-                    <tr>
-                        <td>#{{ order.id }}</td>
-                        <td><strong>{{ order.user.name }}</strong><br><small>{{ order.user.email }}</small></td>
-                        <td>
-                            {% for item in order.items %} {{ item.quantity }}× {{ item.item_name }}<br>{% endfor %}
-                            {% for file in order.files %} {{ file.copies }}× {{ file.filename }} ({{ file.print_type }})<br>{% endfor %}
-                        </td>
-                        <td>₹{{ order.total_amount }}</td>
-                        <td><span class="badge bg-primary">{{ order.status }}</span></td>
-                        <td>
-                            {% if order.status == 'Received (COD)' %}
-                                <form method="POST" action="{{ url_for('pack_order', order_id=order.id) }}" class="d-inline">
-                                    <button class="btn btn-warning btn-sm">Mark Packed</button>
-                                </form>
-                            {% elif 'Packed' in order.status and order.status != 'Delivered' %}
-                                <form method="POST" action="{{ url_for('mark_delivered', order_id=order.id) }}" class="d-inline">
-                                    <button class="btn btn-success btn-sm">Mark Delivered</button>
-                                </form>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+        {% for order in orders %}
+        <div class="card mb-5 shadow-lg border 
+            {% if order.status == 'Received (COD)' %}border-primary
+            {% elif 'Packed' in order.status %}border-warning
+            {% else %}border-secondary{% endif %}">
+
+            <div class="card-header d-flex justify-content-between align-items-center 
+                {% if order.status == 'Received (COD)' %}bg-primary text-white
+                {% elif 'Packed' in order.status %}bg-warning text-dark
+                {% else %}bg-secondary text-white{% endif %}">
+                
+                <h5 class="my-0">
+                    <i class="fas fa-receipt me-2"></i> **Order #{{ order.id }}**
+                </h5>
+                <span class="badge bg-light text-dark fs-6 p-2">
+                    {{ order.status }}
+                </span>
+            </div>
+
+            <div class="card-body">
+                
+                <div class="row mb-4 border-bottom pb-3">
+                    <div class="col-md-6">
+                        <p class="mb-1"><strong>Customer:</strong> {{ order.user.name }}</p>
+                        <p class="mb-0"><strong>Email:</strong> {{ order.user.email }}</p>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <p class="mb-1"><strong>Placed On:</strong> {{ order.created_at.strftime('%b %d, %Y at %I:%M %p') }}</p>
+                        <h4 class="text-danger my-0">**TOTAL: ₹{{ order.total_amount }}**</h4>
+                    </div>
+                </div>
+
+                {% if order.items %}
+                <h5 class="text-primary"><i class="fas fa-boxes me-2"></i> Stationery Items</h5>
+                <table class="table table-sm table-striped mb-4 border">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col" style="width: 10%;">Qty</th>
+                            <th scope="col" style="width: 50%;">Item Name</th>
+                            <th scope="col" style="width: 20%;" class="text-end">Unit Price</th>
+                            <th scope="col" style="width: 20%;" class="text-end">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in order.items %}
+                        <tr>
+                            <td>{{ item.quantity }}</td>
+                            <td>{{ item.item_name }}</td>
+                            <td class="text-end">₹{{ "%.2f"|format(item.price) }}</td>
+                            <td class="text-end fw-bold">₹{{ "%.2f"|format(item.quantity * item.price) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% endif %}
+
+                {% if order.files %}
+                <h5 class="text-info mt-4"><i class="fas fa-print me-2"></i> Print/Document Jobs</h5>
+                <table class="table table-sm table-striped mb-4 border">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col" style="width: 10%;">Copies</th>
+                            <th scope="col" style="width: 40%;">File Name</th>
+                            <th scope="col" style="width: 30%;">Print Type</th>
+                            <th scope="col" style="width: 20%;" class="text-end">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for file in order.files %}
+                        {% set cost = file.copies * (10 if file.print_type == 'color' else 5) %}
+                        <tr>
+                            <td>{{ file.copies }}</td>
+                            <td>{{ file.filename }}</td>
+                            <td><span class="badge bg-secondary">{{ file.print_type | replace('_', ' ') | capitalize }}</span></td>
+                            <td class="text-end fw-bold">₹{{ "%.2f"|format(cost) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% endif %}
+
+                <hr>
+
+                <div class="mt-4 text-center">
+                    {% if order.status == 'Received (COD)' %}
+                        <form action="{{ url_for('pack_order', order_id=order.id) }}" method="POST">
+                            <button type="submit" class="btn btn-warning btn-lg w-100">
+                                <i class="fas fa-box-open me-2"></i> Mark as Packed (Ready for Pickup)
+                            </button>
+                        </form>
+
+                    {% elif order.status == 'Packed - Ready for Pickup' %}
+                        <form action="{{ url_for('mark_delivered', order_id=order.id) }}" method="POST">
+                            <button type="submit" class="btn btn-success btn-lg w-100">
+                                <i class="fas fa-check-circle me-2"></i> Mark Collected (Payment Received)
+                            </button>
+                        </form>
+
+                    {% else %}
+                        <p class="text-success lead my-0"><i class="fas fa-thumbs-up me-2"></i> **Order Completed**</p>
+                    {% endif %}
+                </div>
+
+            </div>
         </div>
+        {% endfor %}
     {% else %}
-        <p class="text-center text-muted">No pending orders.</p>
+        <div class="alert alert-info py-4 text-center">
+            <h4 class="alert-heading">No New Orders!</h4>
+            <p class="mb-0">All submitted orders are either packed or delivered.</p>
+        </div>
     {% endif %}
 </div>
 {% endblock %}

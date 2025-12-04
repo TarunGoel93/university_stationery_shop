@@ -1,4 +1,4 @@
-# app.py - FINAL 100% WORKING VERSION (COD + OWNER PACKING)
+# app.py
 from flask import Flask, render_template, request, redirect, url_for, session, flash, send_from_directory, jsonify
 from werkzeug.utils import secure_filename
 import os
@@ -13,6 +13,8 @@ os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 def setup_database():
     with app.app_context():
         db.create_all()
+        
+        # 1. SETUP INVENTORY (If empty)
         if db.session.query(Inventory.id).first() is None:
             items = [
                 Inventory(item_name="Notebook (200 Pages)", quantity=100, price=50, image_url="https://via.placeholder.com/300/4CAF50/white?text=Notebook"),
@@ -23,9 +25,18 @@ def setup_database():
             ]
             db.session.bulk_save_objects(items)
             db.session.commit()
-            print("Sample items added!")
+            print("Inventory items added!")
 
-# FIXED: This function was broken
+        # 2. SETUP FIXED OWNER LOGIN
+        # Check if an admin exists, if not, create the fixed owner account
+        admin_user = User.query.filter_by(role='admin').first()
+        if not admin_user:
+            owner = User(name='Shop Owner', email='owner@shop.com', role='admin')
+            owner.set_password('owner123') # <--- FIXED PASSWORD
+            db.session.add(owner)
+            db.session.commit()
+            print("Owner account created: owner@shop.com / owner123")
+
 def get_or_create_cart():
     if 'cart_order_id' not in session:
         order = Order(user_id=session['user_id'], status='Cart', submitted=False)
@@ -36,11 +47,9 @@ def get_or_create_cart():
 
     order = Order.query.get(session['cart_order_id'])
     
-    # Check if cart is valid and belongs to current user
     if order and not order.submitted and order.user_id == session['user_id']:
         return order
     
-    # If invalid, create new cart
     order = Order(user_id=session['user_id'], status='Cart', submitted=False)
     db.session.add(order)
     db.session.commit()
@@ -60,8 +69,12 @@ def login():
         if user and user.check_password(request.form['password']):
             session['user_id'] = user.id
             session['role'] = user.role
-            return redirect(url_for('student_dashboard' if user.role == 'student' else 'admin_dashboard'))
-        flash('Invalid credentials')
+            # Redirect based on role
+            if user.role == 'admin':
+                return redirect(url_for('admin_dashboard'))
+            else:
+                return redirect(url_for('student_dashboard'))
+        flash('Invalid credentials. Try again.')
     return render_template('login.html')
 
 @app.route('/register', methods=['GET', 'POST'])
@@ -70,11 +83,12 @@ def register():
         if User.query.filter_by(email=request.form['email']).first():
             flash('Email already exists')
         else:
-            user = User(name=request.form['name'], email=request.form['email'])
+            # FORCE ROLE TO STUDENT (Security: Users can only register as students)
+            user = User(name=request.form['name'], email=request.form['email'], role='student')
             user.set_password(request.form['password'])
             db.session.add(user)
             db.session.commit()
-            flash('Registered successfully!')
+            flash('Registered successfully! Please Login.')
             return redirect(url_for('login'))
     return render_template('register.html')
 
@@ -89,11 +103,12 @@ def student_dashboard():
         return redirect(url_for('login'))
     return render_template('student_dashboard.html')
 
-# ==================== OWNER DASHBOARD ====================
+# ==================== OWNER DASHBOARD ROUTES ====================
 @app.route('/admin_dashboard')
 def admin_dashboard():
     if session.get('role') != 'admin':
         return redirect(url_for('login'))
+    # Show orders that are submitted (Received, Packed, etc.)
     orders = Order.query.filter(Order.submitted == True).order_by(Order.created_at.desc()).all()
     return render_template('admin_dashboard.html', orders=orders)
 
@@ -117,7 +132,7 @@ def mark_delivered(order_id):
     flash(f'Order #{order.id} marked as Delivered')
     return redirect(url_for('admin_dashboard'))
 
-# ==================== STUDENT SHOPPING ====================
+# ==================== STUDENT SHOPPING ROUTES ====================
 @app.route('/stationery_shop')
 def stationery_shop():
     if session.get('role') != 'student':
@@ -199,11 +214,13 @@ def place_order_cod():
     order = get_or_create_cart()
     if order.total_amount <= 0:
         return redirect(url_for('cart'))
+    
+    # Set status to Received
     order.submitted = True
     order.status = 'Received (COD)'
     db.session.commit()
     session.pop('cart_order_id', None)
-    flash('Order placed! Owner will pack it soon.')
+    
     return redirect(url_for('order_success', amount=order.total_amount))
 
 @app.route('/order_success')
