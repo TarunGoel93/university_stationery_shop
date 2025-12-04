@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Owner Dashboard{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">Orders to Pack & Deliver</h2>
+    {% if orders %}
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Student</th>
+                        <th>Items</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr>
+                        <td>#{{ order.id }}</td>
+                        <td><strong>{{ order.user.name }}</strong><br><small>{{ order.user.email }}</small></td>
+                        <td>
+                            {% for item in order.items %} {{ item.quantity }}× {{ item.item_name }}<br>{% endfor %}
+                            {% for file in order.files %} {{ file.copies }}× {{ file.filename }} ({{ file.print_type }})<br>{% endfor %}
+                        </td>
+                        <td>₹{{ order.total_amount }}</td>
+                        <td><span class="badge bg-primary">{{ order.status }}</span></td>
+                        <td>
+                            {% if order.status == 'Received (COD)' %}
+                                <form method="POST" action="{{ url_for('pack_order', order_id=order.id) }}" class="d-inline">
+                                    <button class="btn btn-warning btn-sm">Mark Packed</button>
+                                </form>
+                            {% elif 'Packed' in order.status and order.status != 'Delivered' %}
+                                <form method="POST" action="{{ url_for('mark_delivered', order_id=order.id) }}" class="d-inline">
+                                    <button class="btn btn-success btn-sm">Mark Delivered</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="text-center text-muted">No pending orders.</p>
+    {% endif %}
+</div>
+{% endblock %}

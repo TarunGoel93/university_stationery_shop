@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Checkout{% endblock %}
+{% block content %}
+    <h2>Checkout</h2>
+    <p>Total Amount: {{ order.total_amount }} INR</p>
+    <button id="pay-btn">Pay Now</button>
+
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script>
+        var options = {
+            "key": "{{ key_id }}",
+            "amount": {{ razorpay_order['amount'] }},
+            "currency": "INR",
+            "name": "University Stationery Shop",
+            "order_id": "{{ razorpay_order['id'] }}",
+            "handler": function (response){
+                // Submit form with payment details
+                var form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '{{ url_for("payment_verify") }}';
+                var inputs = [
+                    {name: 'razorpay_order_id', value: response.razorpay_order_id},
+                    {name: 'razorpay_payment_id', value: response.razorpay_payment_id},
+                    {name: 'razorpay_signature', value: response.razorpay_signature},
+                    {name: 'order_id', value: {{ order.id }}}
+                ];
+                inputs.forEach(function(input) {
+                    var el = document.createElement('input');
+                    el.type = 'hidden';
+                    el.name = input.name;
+                    el.value = input.value;
+                    form.appendChild(el);
+                });
+                document.body.appendChild(form);
+                form.submit();
+            }
+        };
+        document.getElementById('pay-btn').onclick = function(e){
+            var rzp1 = new Razorpay(options);
+            rzp1.open();
+            e.preventDefault();
+        };
+    </script>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block title %}Your Cart{% endblock %}
+{% block content %}
+<div class="container mt-5">
+    <h2 class="mb-4">Your Cart</h2>
+
+    {% if order.items or order.files %}
+        
+        <!-- Stationery Items -->
+        {% if order.items %}
+        <h4>Stationery Items</h4>
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Quantity</th>
+                    <th>Price</th>
+                    <th>Total</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in order.items %}
+                <tr>
+                    <td>{{ item.item_name }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>₹{{ item.price }}</td>
+                    <td>₹{{ item.quantity * item.price }}</td>
+                    <td>
+                        <button class="btn btn-danger btn-sm" onclick="removeStationery({{ item.id }})">
+                            Remove
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+
+        <!-- Print Documents -->
+        {% if order.files %}
+        <h4 class="mt-5">Print Documents</h4>
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>File</th>
+                    <th>Copies</th>
+                    <th>Type</th>
+                    <th>Print</th>
+                    <th>Price</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for file in order.files %}
+                <tr>
+                    <td>{{ file.filename }}</td>
+                    <td>{{ file.copies }}</td>
+                    <td>{{ file.page_type }}</td>
+                    <td>{{ 'Color' if file.print_type == 'color' else 'B&W' }}</td>
+                    <td>₹{{ file.copies * (10 if file.print_type == 'color' else 5) }}</td>
+                    <td>
+                        <a href="{{ url_for('remove_file', file_id=file.id) }}" class="btn btn-danger btn-sm">
+                            Remove
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+
+        <div class="text-end mt-4">
+            <h3>Total Amount: ₹{{ order.total_amount }}</h3>
+            <a href="{{ url_for('checkout') }}" class="btn btn-success btn-lg">Proceed to Checkout</a>
+        </div>
+
+    {% else %}
+        <p>Your cart is empty. <a href="{{ url_for('stationery_shop') }}">Start shopping!</a></p>
+    {% endif %}
+
+    <div class="mt-4">
+        <a href="{{ url_for('stationery_shop') }}" class="btn btn-primary">Add More Stationery</a>
+        <a href="{{ url_for('upload_document') }}" class="btn btn-info ms-3">Upload More Documents</a>
+    </div>
+</div>
+
+<script>
+async function removeStationery(itemId) {
+    if (!confirm("Remove this item from cart?")) return;
+
+    // Use the same update_cart endpoint with large negative delta
+    const response = await fetch('/update_cart', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ item_id: itemId, delta: -999 })
+    });
+    const data = await response.json();
+
+    if (!data.error) {
+        location.reload();  // Refresh cart
+    } else {
+        alert("Error removing item");
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Order Placed Successfully{% endblock %}
+{% block content %}
+<div class="container text-center mt-5">
+    <div class="alert alert-success p-5 rounded shadow">
+        <h1 class="display-4 text-success">Order Placed Successfully!</h1>
+        <h3 class="mt-4">Amount to Pay: ₹{{ amount }}</h3>
+        <p class="lead mt-3"><strong>Cash on Delivery (COD)</strong></p>
+        <p>The shop owner will pack your order soon.</p>
+        <p>You'll see "Packed - Ready for Pickup" when it's ready!</p>
+        <div class="mt-5">
+            <a href="{{ url_for('order_tracking') }}" class="btn btn-primary btn-lg px-5">Track Order</a>
+            <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline-secondary btn-lg ms-3">Home</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

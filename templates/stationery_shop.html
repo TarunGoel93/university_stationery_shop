@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Stationery Shop{% endblock %}
+{% block content %}
+<div class="container">
+    <h2 class="text-center mb-4">Stationery Items</h2>
+    <div class="row">
+        {% for item in items %}
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 text-center">
+                <img src="{{ item.image_url }}" class="card-img-top" alt="{{ item.item_name }}" style="height: 200px; object-fit: cover;">
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">{{ item.item_name }}</h5>
+                    <p class="card-text"><strong>₹{{ item.price }}</strong></p>
+                    <p class="text-muted">Available: {{ item.quantity }}</p>
+                    
+                    <div class="mt-auto">
+                        <div class="btn-group">
+                            <button class="btn btn-danger btn-lg" onclick="updateQty({{ item.id }}, -1)">−</button>
+                            <button class="btn btn-light btn-lg disabled" style="width: 80px;">
+                                {{ cart_qty[item.item_name] | default(0) }}
+                            </button>
+                            <button class="btn btn-success btn-lg" onclick="updateQty({{ item.id }}, 1)">+</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="text-center mt-5">
+        <a href="{{ url_for('cart') }}" class="btn btn-primary btn-lg">
+            View Cart (₹{{ total }})
+        </a>
+        <a href="{{ url_for('upload_document') }}" class="btn btn-success btn-lg ms-3">
+            Upload Document for Printing
+        </a>
+    </div>
+</div>
+
+<script>
+async function updateQty(itemId, delta) {
+    const response = await fetch('/update_cart', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ item_id: itemId, delta: delta })
+    });
+    const data = await response.json();
+    
+    if (data.error) {
+        alert(data.error);
+    } else {
+        // Update all quantity displays
+        document.querySelectorAll('.btn-light.disabled').forEach(btn => {
+            const card = btn.closest('.card');
+            const itemName = card.querySelector('.card-title').textContent.trim();
+            const qty = data.cart_qty[itemName] || 0;
+            btn.textContent = qty;
+        });
+        // Update total
+        document.querySelector('a.btn-primary').innerHTML = `View Cart (₹${data.total})`;
+    }
+}
+</script>
+{% endblock %}

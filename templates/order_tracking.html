@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Track Orders{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">Your Orders</h2>
+    {% if orders %}
+        {% for order in orders %}
+        <div class="card mb-3 shadow-sm">
+            <div class="card-body">
+                <h5>Order #{{ order.id }} • ₹{{ order.total_amount }}</h5>
+                <p><strong>Status:</strong> 
+                    <span class="badge 
+                        {% if order.status == 'Delivered' %}bg-success
+                        {% elif 'Packed' in order.status %}bg-warning text-dark
+                        {% else %}bg-info{% endif %}">
+                        {{ order.status }}
+                    </span>
+                </p>
+                <small class="text-muted">Placed on: {{ order.created_at.strftime('%b %d, %Y at %I:%M %p') }}</small>
+                {% if 'Packed' in order.status %}
+                    <div class="alert alert-warning mt-3">Your order is ready! Come collect & pay ₹{{ order.total_amount }}</div>
+                {% elif order.status == 'Delivered' %}
+                    <div class="alert alert-success mt-3">Order collected. Thank you!</div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p>No orders yet. <a href="{{ url_for('stationery_shop') }}">Start shopping!</a></p>
+    {% endif %}
+</div>
+{% endblock %}
